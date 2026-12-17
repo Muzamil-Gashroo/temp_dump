@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart HelpDesk — Zakura Campus | 9-Page Local Web App</title>
+<style>
+:root {
+  --bg-top: #f4f6f8;
+  --bg-bot: #d8dde2;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-solid: #ffffff;
+  --ink: #12161d;
+  --dim: #525a67;
+  --line: rgba(18, 22, 29, 0.12);
+  --line-strong: rgba(18, 22, 29, 0.22);
+  --accent: #ff5a1f;
+  --accent-soft: rgba(255, 90, 31, 0.10);
+  --accent-border: rgba(255, 90, 31, 0.36);
+  --ok: #15803d;
+  --ok-soft: rgba(21, 128, 61, 0.11);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --shadow: 0 12px 32px rgba(18, 22, 29, 0.08);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body {
+  margin: 0; padding: 0;
+  color: var(--ink); font-family: var(--sans);
+  background: var(--bg-top);
+  -webkit-font-smoothing: antialiased;
+}
+body { min-height: 100vh; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* ===================== UTILITIES ===================== */
+.mono { font-family: var(--mono); }
+.dim { color: var(--dim); }
+.accent { color: var(--accent); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+.kbd {
+  display: inline-block; padding: 2px 6px; border-radius: 5px;
+  border: 1px solid var(--line-strong); background: rgba(255,255,255,0.85);
+  font-family: var(--mono); font-size: 11px; color: var(--ink);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 16px; border-radius: var(--radius-sm); border: 1px solid transparent;
+  font-size: 14px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }
+.btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn-dark:hover { background: #1e2430; box-shadow: 0 6px 18px rgba(18,22,29,0.16); }
+.btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-accent:hover { background: #e64c15; box-shadow: 0 6px 18px rgba(255,90,31,0.28); }
+.btn-ghost { background: rgba(255,255,255,0.75); color: var(--ink); border-color: var(--line-strong); backdrop-filter: blur(8px); }
+.btn-ghost:hover { background: #fff; border-color: var(--ink); }
+.btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
+
+.card {
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(18,22,29,0.03);
+}
+.card-hover { transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease; }
+.card-hover:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow); }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(18,22,29,0.06); color: var(--ink); white-space: nowrap;
+}
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+.pill.Submitted::before { background: #64748b; }
+.pill.Under-Review { background: rgba(255,90,31,0.11); color: #c43e0c; }
+.pill.Under-Review::before { background: var(--accent); }
+.pill.In-Progress { background: var(--ink); color: #fff; }
+.pill.In-Progress::before { background: var(--accent); }
+.pill.Resolved { background: var(--ok-soft); color: var(--ok); }
+.pill.Resolved::before { background: var(--ok); }
+
+/* ===================== GLOBAL TOP NAV ===================== */
+.topnav {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 13px clamp(18px, 3.5vw, 40px);
+  background: rgba(244, 246, 248, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-weight: 750; font-size: 15px; letter-spacing: -0.03em; cursor: pointer;
+}
+.brand-glyph {
+  width: 24px; height: 24px; display: grid; place-items: center;
+  border-radius: 6px; background: var(--ink); color: #fff;
+}
+.brand-glyph svg { width: 14px; height: 14px; }
+.nav-links {
+  display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
+  overflow-x: auto; scrollbar-width: none;
+}
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-link {
+  padding: 6px 10px; border-radius: 7px; font-size: 13px; font-weight: 500;
+  color: var(--dim); white-space: nowrap; cursor: pointer;
+  border: 1px solid transparent; background: transparent;
+  transition: color 0.14s, background 0.14s, border-color 0.14s;
+}
+.nav-link:hover { color: var(--ink); background: rgba(18,22,29,0.05); }
+.nav-link.active { color: var(--ink); background: #fff; border-color: var(--line); font-weight: 600; }
+.nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* ===================== PAGE 1: HERO (LIDAR SCAN) ===================== */
+.ld {
+  position: relative;
+  min-height: calc(100vh - 58px);
+  width: 100%;
+  background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ld-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; cursor: grab; touch-action: none; z-index: 1;
+}
+.ld-canvas:active { cursor: grabbing; }
+.ld-fallback {
+  position: absolute; inset: 0; z-index: 1; display: none; pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 32% at 68% 58%, transparent 48%, rgba(18,22,29,.08) 48.5%, transparent 49.2%),
+    radial-gradient(ellipse 40% 23% at 68% 58%, transparent 48%, rgba(18,22,29,.08) 48.5%, transparent 49.2%),
+    radial-gradient(ellipse 25% 14% at 68% 58%, transparent 48%, rgba(255,90,31,.25) 48.5%, transparent 49.5%);
+}
+.ld.no-webgl .ld-fallback { display: block; }
+.ld.no-webgl .ld-canvas, .ld.no-webgl .ld-tracker { display: none; }
+
+.ld-fade {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, var(--bg-top) 0%, rgba(244,246,248,0.96) 28%, rgba(244,246,248,0.72) 44%, rgba(244,246,248,0) 62%);
+}
+.ld-labels { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.ld-label {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%);
+  padding: 4px 8px; border-radius: 6px;
+  background: rgba(255,255,255,0.92); border: 1px solid var(--accent-border);
+  box-shadow: 0 4px 14px rgba(18,22,29,0.08);
+  font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.2s, border-color 0.2s, background 0.2s;
+}
+.ld-label::before {
+  content: ""; display: inline-block; width: 6px; height: 6px;
+  border-radius: 1px; background: var(--accent); margin-right: 6px; vertical-align: middle;
+}
+.ld-label.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.ld-main {
+  position: relative; z-index: 4; flex: 1;
+  display: grid; grid-template-columns: minmax(0, min(560px, 48%)) 1fr;
+  align-items: center; gap: 24px;
+  padding: 28px clamp(20px, 4vw, 48px) 40px;
+  pointer-events: none;
+}
+.ld-copy { pointer-events: auto; max-width: 540px; }
+.ld-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--dim); margin-bottom: 16px;
+}
+.ld-kicker .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--accent); }
+.ld-copy h1 {
+  margin: 0 0 18px;
+  font-size: clamp(42px, 4.6vw, 72px);
+  font-weight: 680; line-height: 0.96; letter-spacing: -0.048em;
+  text-wrap: balance; color: var(--ink);
+}
+.ld-copy p { margin: 0 0 26px; font-size: 16px; line-height: 1.58; color: var(--dim); max-width: 46ch; }
+.ld-cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ld-hint {
+  margin-top: 22px; font-size: 12px; color: var(--dim); font-family: var(--mono);
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.ld-side { justify-self: end; align-self: end; pointer-events: auto; }
+.ld-tracker {
+  width: 316px; background: rgba(255,255,255,0.84);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+  box-shadow: var(--shadow); font-variant-numeric: tabular-nums;
+}
+.ld-tracker-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2px 10px; border-bottom: 1px solid var(--line); margin-bottom: 8px;
+}
+.ld-tracker-head strong { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.ld-tracker-head span { font-size: 12px; color: var(--dim); font-family: var(--mono); }
+.ld-track-list { display: flex; flex-direction: column; gap: 4px; }
+.ld-track-row {
+  width: 100%; display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px;
+  padding: 8px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+  text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.ld-track-row:hover { background: rgba(18,22,29,0.04); }
+.ld-track-row[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border); }
+.ld-sq { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.ld-track-info { min-width: 0; }
+.ld-track-info b { display: block; font-size: 12.5px; font-family: var(--mono); }
+.ld-track-info small { display: block; font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-track-status { font-size: 11px; font-weight: 600; color: var(--dim); padding: 2px 6px; border-radius: 5px; background: rgba(18,22,29,0.05); }
+.ld-track-row[aria-pressed="true"] .ld-track-status { color: var(--accent); background: rgba(255,90,31,0.12); }
+
+/* Live Ticker Strip */
+.ticker {
+  background: var(--ink); color: #fff; overflow: hidden;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding: 11px 0; font-family: var(--mono); font-size: 12px;
+}
+.ticker-track {
+  display: flex; gap: 40px; white-space: nowrap;
+  animation: marquee 32s linear infinite; width: max-content;
+}
+.ticker-item { display: inline-flex; align-items: center; gap: 10px; opacity: 0.9; }
+.ticker-dot { width: 6px; height: 6px; border-radius: 1px; background: var(--accent); }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Scrollable Landing Bands */
+.band { padding: clamp(56px, 7vw, 88px) 0; border-top: 1px solid var(--line); }
+.band-white { background: #fff; }
+.band-tint { background: linear-gradient(180deg, #f4f6f8 0%, #eaedf1 100%); }
+.band-dark { background: var(--ink); color: #fff; border-top: none; }
+.band-dark .dim { color: rgba(255,255,255,0.68); }
+.band-dark .card { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); color: #fff; }
+.sec-kicker { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.sec-title { margin: 0 0 12px; font-size: clamp(28px, 3.2vw, 42px); font-weight: 680; letter-spacing: -0.038em; line-height: 1.08; }
+.sec-sub { margin: 0; font-size: 16px; color: var(--dim); max-width: 60ch; line-height: 1.58; }
+
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 28px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; margin-top: 28px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; margin-top: 28px; }
+
+.stat-num { font-size: clamp(32px, 3.8vw, 48px); font-weight: 720; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; line-height: 1; }
+.stat-label { font-size: 13px; color: var(--dim); margin-top: 8px; font-weight: 500; }
+
+/* Interactive FAQ */
+.faq-item { border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 10px; overflow: hidden; }
+.faq-q {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 15px 18px; background: transparent; border: none; text-align: left;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.faq-q span { font-family: var(--mono); color: var(--accent); font-size: 16px; }
+.faq-a { padding: 0 18px 16px; color: var(--dim); font-size: 14px; line-height: 1.6; display: none; }
+.faq-item.open .faq-a { display: block; }
+
+/* Footer */
+.site-foot {
+  background: var(--ink); color: rgba(255,255,255,0.72);
+  padding: 48px 0 28px; border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 13.5px;
+}
+.foot-grid { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 28px; margin-bottom: 32px; }
+.foot-col b { display: block; color: #fff; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+.foot-col a, .foot-col button {
+  display: block; padding: 4px 0; color: rgba(255,255,255,0.68);
+  background: none; border: none; cursor: pointer; text-align: left; font-size: 13.5px;
+}
+.foot-col a:hover, .foot-col button:hover { color: #fff; }
+.foot-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-family: var(--mono); font-size: 12px; }
+
+/* ===================== SUB-PAGES COMMON ===================== */
+.page-shell { min-height: calc(100vh - 58px); padding: 36px 0 64px; background: linear-gradient(180deg, #f4f6f8 0%, #eaeef2 100%); }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 26px; }
+.page-head h1 { margin: 0; font-size: clamp(28px, 3vw, 40px); font-weight: 680; letter-spacing: -0.04em; line-height: 1.05; }
+.page-head p { margin: 6px 0 0; color: var(--dim); font-size: 15px; }
+
+.input, select, textarea {
+  width: 100%; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: #fff; font-size: 14px;
+  color: var(--ink); outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+label.field { display: block; margin-bottom: 14px; }
+label.field span { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th { text-align: left; padding: 11px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--dim); border-bottom: 1px solid var(--line); background: rgba(18,22,29,0.02); }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: rgba(18,22,29,0.025); }
+
+.chart-row { display: grid; grid-template-columns: 180px 1fr 38px; align-items: center; gap: 12px; margin: 11px 0; font-size: 13px; }
+.chart-track { height: 10px; border-radius: 999px; background: rgba(18,22,29,0.08); overflow: hidden; }
+.chart-fill { height: 100%; border-radius: 999px; background: var(--ink); transition: width 0.35s ease; }
+.chart-fill.orange { background: var(--accent); }
+
+.filters { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+/* ===================== INTERACTIVE 2D CAMPUS MAP ===================== */
+.campus-map {
+  position: relative; width: 100%; min-height: 430px;
+  border-radius: 14px; border: 1px solid var(--line-strong);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,90,31,0.08) 0%, transparent 45%),
+    linear-gradient(rgba(18,22,29,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(18,22,29,0.04) 1px, transparent 1px),
+    #f9fafb;
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+  overflow: hidden;
+}
+.zone-box {
+  position: absolute; border: 1.5px solid var(--line-strong); border-radius: 10px;
+  background: rgba(255,255,255,0.9); padding: 12px; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.zone-box:hover, .zone-box.active {
+  border-color: var(--accent); transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(255,90,31,0.16);
+}
+.zone-badge {
+  align-self: flex-start; font-family: var(--mono); font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+}
+.zone-badge.clear { background: var(--ok-soft); color: var(--ok); }
+
+/* ===================== PORTAL SIDEBAR ===================== */
+.portal-shell { display: grid; grid-template-columns: 236px 1fr; min-height: calc(100vh - 58px); background: linear-gradient(180deg, #f4f6f8 0%, #eaeef2 100%); }
+.sidebar {
+  background: rgba(255,255,255,0.78); border-right: 1px solid var(--line);
+  padding: 20px 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.role-chip {
+  font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-border);
+  padding: 3px 8px; border-radius: 6px; align-self: flex-start; margin: 0 10px 8px;
+}
+.side-item {
+  display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 500; color: var(--dim); background: transparent;
+  border: none; cursor: pointer; text-align: left; width: 100%;
+}
+.side-item:hover { background: rgba(18,22,29,0.05); color: var(--ink); }
+.side-item.active { background: var(--ink); color: #fff; }
+.portal-main { padding: 28px clamp(18px, 3vw, 38px); max-width: 1160px; width: 100%; margin: 0 auto; }
+
+/* ===================== DRAWER, CMD PALETTE, TOAST ===================== */
+.drawer-bg {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(18,22,29,0.38); backdrop-filter: blur(4px);
+  display: flex; justify-content: flex-end;
+}
+.drawer {
+  width: min(520px, 100%); height: 100%; background: #fff;
+  border-left: 1px solid var(--line); padding: 24px; overflow-y: auto;
+  box-shadow: -12px 0 40px rgba(18,22,29,0.16);
+}
+.stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 18px 0; }
+.step { border-top: 3px solid var(--line); padding-top: 8px; font-size: 11px; font-weight: 600; color: var(--dim); }
+.step.done { border-color: var(--accent); color: var(--ink); }
+.hist-item { border-left: 2px solid var(--line); padding: 0 0 14px 14px; position: relative; }
+.hist-item::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); position: absolute; left: -5px; top: 4px; }
+.thumb { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); margin-top: 10px; }
+
+.cmd-bg {
+  position: fixed; inset: 0; z-index: 70;
+  background: rgba(18,22,29,0.42); backdrop-filter: blur(6px);
+  display: grid; place-items: start center; padding-top: 11vh;
+}
+.cmd {
+  width: min(540px, 92vw); background: #fff; border: 1px solid var(--line-strong);
+  border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(18,22,29,0.24);
+}
+.cmd input { width: 100%; padding: 14px 16px; border: none; border-bottom: 1px solid var(--line); font-size: 15px; outline: none; }
+.cmd-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+.cmd-item {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 12px; border: none; background: transparent; border-radius: 8px;
+  cursor: pointer; font-size: 13.5px; text-align: left;
+}
+.cmd-item:hover { background: var(--accent-soft); }
+.cmd-item span { font-size: 11px; color: var(--dim); font-family: var(--mono); }
+
+.toast {
+  position: fixed; bottom: 22px; right: 22px; z-index: 80;
+  background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 9px;
+  font-size: 13.5px; font-weight: 500; box-shadow: 0 12px 30px rgba(18,22,29,0.28);
+  border-left: 3px solid var(--accent);
+}
+
+/* Auth */
+.auth-wrap { min-height: calc(100vh - 58px); display: grid; place-items: center; padding: 28px; background: linear-gradient(160deg, var(--bg-top), var(--bg-bot)); }
+.auth-card { width: 100%; max-width: 440px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px; box-shadow: var(--shadow); }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(18,22,29,0.05); padding: 4px; border-radius: 9px; margin: 16px 0; }
+.auth-tabs button { border: none; background: transparent; padding: 7px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--dim); }
+.auth-tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(18,22,29,0.08); }
+.err { color: #c43e0c; font-size: 13px; font-weight: 600; margin: 6px 0 10px; min-height: 18px; }
+.demo-note { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: rgba(18,22,29,0.04); font-size: 12px; color: var(--dim); font-family: var(--mono); line-height: 1.55; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+  .filters { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .ld-fade { background: linear-gradient(0deg, var(--bg-top) 0%, rgba(244,246,248,0.96) 36%, rgba(244,246,248,0.72) 56%, rgba(244,246,248,0) 76%); }
+  .ld-main { grid-template-columns: 1fr; align-content: end; padding-top: 220px; }
+  .ld-side { justify-self: stretch; align-self: auto; }
+  .ld-tracker { width: 100%; }
+  .portal-shell { grid-template-columns: 1fr; }
+  .sidebar { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--line); }
+  .role-chip { display: none; }
+  .foot-grid { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr; }
+  .chart-row { grid-template-columns: 120px 1fr 32px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =====================================================================
+   LOCAL DATA STORE (100% Browser LocalStorage — Zero Cloud / Firebase)
+   ===================================================================== */
+const STORE_KEY = 'shd_9page_tickets_v1';
+const USERS_KEY = 'shd_9page_users_v1';
+
+const CATS = [
+  'Classroom Facilities',
+  'Washroom Cleanliness',
+  'Electricity and Lighting',
+  'Water Supply',
+  'Internet Connectivity',
+  'Laboratory Issues',
+  'Furniture and Infrastructure',
+  'Other Campus Facility Issues'
+];
+const STATUSES = ['Submitted', 'Under Review', 'In Progress', 'Resolved'];
+const DEPTS = ['Unassigned', 'Maintenance', 'Electrical', 'Sanitation', 'Water Works', 'IT Services', 'Laboratory Staff'];
+const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
+
+const DEFAULT_USERS = [
+  { email: 'student@demo.in', pass: 'student123', role: 'student', name: 'Aamir Wani', roll: '24170145124', dept: 'Design Your Degree' },
+  { email: 'student2@demo.in', pass: 'student123', role: 'student', name: 'Zoya Bhat', roll: '24170145119', dept: 'Design Your Degree' },
+  { email: 'admin@demo.in', pass: 'admin123', role: 'admin', name: 'Zakura Admin', roll: 'ADMIN-01', dept: 'Estate & Maintenance' }
+];
+
+const SEED_TICKETS = [
+  { id: 'HD-2026-001', cat: 'Furniture and Infrastructure', loc: 'Room 12, Academic Block A', zone: 'blockA', priority: 'Normal', desc: 'Three student chairs have broken armrests and one desk leg is loose near the front row.', by: 'student@demo.in', date: '2026-10-12', dept: 'Maintenance', status: 'Resolved', upvotes: 6, photo: '', history: [
+    { s: 'Submitted', d: '2026-10-12', note: 'Ticket logged by student.' },
+    { s: 'Under Review', d: '2026-10-13', note: 'Verified by Block A floor monitor.' },
+    { s: 'In Progress', d: '2026-10-14', note: 'Assigned to Maintenance carpentry team.' },
+    { s: 'Resolved', d: '2026-10-15', note: 'Chairs replaced and desk reinforced.' }
+  ]},
+  { id: 'HD-2026-002', cat: 'Electricity and Lighting', loc: 'First floor corridor, Block A', zone: 'blockA', priority: 'High', desc: 'Two overhead LED tube lights are flickering constantly during evening lab hours.', by: 'student2@demo.in', date: '2026-10-28', dept: 'Electrical', status: 'Resolved', upvotes: 9, photo: '', history: [
+    { s: 'Submitted', d: '2026-10-28', note: 'Ticket logged by student.' },
+    { s: 'In Progress', d: '2026-10-29', note: 'Assigned to Electrical.' },
+    { s: 'Resolved', d: '2026-10-30', note: 'Both drivers and LED tubes replaced.' }
+  ]},
+  { id: 'HD-2026-003', cat: 'Water Supply', loc: 'Ground floor drinking point', zone: 'water', priority: 'High', desc: 'Drinking water cooler has very low pressure and the cold tap is leaking continuously.', by: 'student@demo.in', date: '2026-11-24', dept: 'Water Works', status: 'In Progress', upvotes: 14, photo: '', history: [
+    { s: 'Submitted', d: '2026-11-24', note: 'Ticket logged by student.' },
+    { s: 'Under Review', d: '2026-11-25', note: 'Logged with Estate Office.' },
+    { s: 'In Progress', d: '2026-11-26', note: 'Plumber inspecting main inlet valve.' }
+  ]},
+  { id: 'HD-2026-004', cat: 'Washroom Cleanliness', loc: 'Block B washroom', zone: 'washroom', priority: 'Normal', desc: 'Ground floor washroom needs urgent cleaning and soap dispensers are empty.', by: 'student2@demo.in', date: '2026-12-03', dept: 'Sanitation', status: 'Under Review', upvotes: 11, photo: '', history: [
+    { s: 'Submitted', d: '2026-12-03', note: 'Ticket logged by student.' },
+    { s: 'Under Review', d: '2026-12-04', note: 'Forwarded to Sanitation supervisor.' }
+  ]},
+  { id: 'HD-2026-005', cat: 'Internet Connectivity', loc: 'Library wing', zone: 'library', priority: 'High', desc: 'Campus Wi-Fi drops every few minutes in the reading hall and disconnects laptops.', by: 'student@demo.in', date: '2026-12-09', dept: 'IT Services', status: 'Under Review', upvotes: 19, photo: '', history: [
+    { s: 'Submitted', d: '2026-12-09', note: 'Ticket logged by student.' },
+    { s: 'Under Review', d: '2026-12-10', note: 'IT team checking access point logs.' }
+  ]},
+  { id: 'HD-2026-006', cat: 'Laboratory Issues', loc: 'Computer Lab 1', zone: 'lab', priority: 'Urgent', desc: 'Three workstations in row 2 fail to power on after yesterday’s power trip.', by: 'student2@demo.in', date: '2026-12-15', dept: 'Unassigned', status: 'Submitted', upvotes: 7, photo: '', history: [
+    { s: 'Submitted', d: '2026-12-15', note: 'Ticket logged by student.' }
+  ]}
+];
+
+const DEPT_DIRECTORY = [
+  { name: 'Maintenance', lead: 'Civil & Furniture Unit', sla: '48 hrs', ext: 'Ext. 104', email: 'maintenance@zakura.demo', hours: '9:00 AM – 5:00 PM', scope: 'Doors, desks, chairs, windows, masonry.' },
+  { name: 'Electrical', lead: 'Power & Lighting Cell', sla: '12 hrs', ext: 'Ext. 112', email: 'electrical@zakura.demo', hours: '8:30 AM – 6:00 PM', scope: 'Lights, fans, sockets, UPS, projectors.' },
+  { name: 'Sanitation', lead: 'Hygiene & Housekeeping', sla: '6 hrs', ext: 'Ext. 118', email: 'sanitation@zakura.demo', hours: '7:30 AM – 5:30 PM', scope: 'Washrooms, corridors, waste bins.' },
+  { name: 'Water Works', lead: 'Plumbing & Coolers', sla: '12 hrs', ext: 'Ext. 121', email: 'water@zakura.demo', hours: '8:00 AM – 5:00 PM', scope: 'Drinking points, taps, tanks, drainage.' },
+  { name: 'IT Services', lead: 'Network & Wi-Fi NOC', sla: '24 hrs', ext: 'Ext. 201', email: 'it-desk@zakura.demo', hours: '9:00 AM – 5:30 PM', scope: 'Campus Wi-Fi, LAN drops, router resets.' },
+  { name: 'Laboratory Staff', lead: 'Lab Equipment Team', sla: '24 hrs', ext: 'Ext. 214', email: 'labs@zakura.demo', hours: '9:00 AM – 4:30 PM', scope: 'Lab PCs, oscilloscopes, lab printers.' }
+];
+
+const CAMPUS_ZONES = [
+  { key: 'blockA',   name: 'Academic Block A', x: 4,  y: 8,  w: 29, h: 32, desc: 'Classrooms 1–16, Seminar Hall' },
+  { key: 'lab',      name: 'Computer Lab 1',   x: 36, y: 8,  w: 23, h: 28, desc: 'Workstations, smart board, UPS' },
+  { key: 'blockB',   name: 'Academic Block B', x: 63, y: 8,  w: 33, h: 30, desc: 'Faculty offices, Rooms 17–28' },
+  { key: 'washroom', name: 'Block B Washroom', x: 70, y: 42, w: 24, h: 20, desc: 'Ground floor sanitation wing' },
+  { key: 'water',    name: 'Drinking Point',   x: 8,  y: 56, w: 22, h: 22, desc: 'Main chilled water kiosk' },
+  { key: 'library',  name: 'Library Wing',     x: 42, y: 60, w: 46, h: 28, desc: 'Reading hall, digital archive, Wi-Fi' }
+];
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(USERS_KEY)) || DEFAULT_USERS.slice(); }
+  catch (e) { return DEFAULT_USERS.slice(); }
+}
+function saveUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch (e) {} }
+function getTickets() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (Array.isArray(raw) && raw.length) return raw;
+  } catch (e) {}
+  return structuredClone(SEED_TICKETS);
+}
+function saveTickets(list) { try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (e) {} }
+function todayISO() { return new Date().toLocaleDateString('en-CA'); }
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function statusClass(s) { return String(s || '').replace(/\s+/g, '-'); }
+
+/* =====================================================================
+   WINDOW.CAMPUSSCAN — 40-CHANNEL PROCEDURAL WEBGL POINT-CLOUD SCANNER
+   ===================================================================== */
+window.CampusScan = (function () {
+  function seededRandom(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function makeMat4() { return new Float32Array(16); }
+  function perspective(out, fovy, aspect, near, far, ox, oy) {
+    const f = 1 / Math.tan(fovy / 2);
+    out.fill(0);
+    out[0] = f / aspect; out[5] = f; out[8] = ox || 0; out[9] = oy || 0;
+    out[10] = (far + near) / (near - far); out[11] = -1;
+    out[14] = (2 * far * near) / (near - far);
+    return out;
+  }
+  function lookAt(out, eye, center, up) {
+    let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+    let zl = Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+    let xx = up[1]*zz-up[2]*zy, xy = up[2]*zx-up[0]*zz, xz = up[0]*zy-up[1]*zx;
+    let xl = Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+    let yx = zy*xz-zz*xy, yy = zz*xx-zx*xz, yz = zx*xy-zy*xx;
+    out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+    out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+    out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+    out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    out[15]=1; return out;
+  }
+  function buildCampusScene() {
+    const rand = seededRandom(202604);
+    const prims = [];
+    const addBox = (cx,cy,cz,sx,sy,sz,mat,oid) => prims.push({type:'box',min:[cx-sx/2,cy-sy/2,cz-sz/2],max:[cx+sx/2,cy+sy/2,cz+sz/2],mat,oid});
+    const addCyl = (cx,cz,r,y0,y1,mat,oid) => prims.push({type:'cyl',cx,cz,r,y0,y1,mat,oid});
+    const addSphere = (cx,cy,cz,r,mat,oid) => prims.push({type:'sphere',cx,cy,cz,r,mat,oid});
+
+    addBox(-14, 5.2, -13, 18, 10.4, 9, 'facade', 0);
+    addBox(-6, 3.8, -10.5, 7, 7.6, 5.5, 'facade', 4);
+    addBox(15, 4.8, -14, 16, 9.6, 9, 'facade', 0);
+    addBox(16, 2.2, -6.5, 6.2, 4.4, 5.0, 'facade', 2);
+    addBox(14, 4.4, 11.5, 13, 8.8, 8.5, 'facade', 3);
+    addBox(-10.5, 1.4, 9.5, 3.6, 2.8, 2.8, 'pole', 1);
+
+    [[-6,-2.5],[6,-2.5],[-6,4.5],[6,4.5],[0,-14],[0,14]].forEach(([x,z]) => addCyl(x,z,0.14,0,5.5,'pole',0));
+    [[-21,-2],[-18,12],[-2,16],[23,2],[22,-4],[-22,-12]].forEach(([x,z]) => {
+      addCyl(x,z,0.35,0,2.8,'pole',0);
+      addSphere(x,4.2+rand()*0.4,z,2.1+rand()*0.5,'foliage',0);
+      addSphere(x+0.9,3.8,z-0.5,1.4,'foliage',0);
+    });
+    addBox(-16,0.75,2.2,4.2,1.5,1.9,'paint',0);
+    addBox(-16,1.55,2.2,2.2,0.7,1.7,'glass',0);
+    addBox(9.5,0.75,-2.2,4.1,1.5,1.85,'paint',0);
+    addBox(9.5,1.55,-2.2,2.1,0.7,1.65,'glass',0);
+
+    addCyl(-10,1.1,0.32,0,1.72,'people',11);
+    addCyl(4,1.6,0.32,0,1.68,'people',12);
+    addCyl(11,-0.6,0.34,0,1.76,'people',13);
+
+    addBox(0,0.12,-3.5,48,0.24,0.35,'pole',0);
+    addBox(0,0.12,3.5,48,0.24,0.35,'pole',0);
+    return prims;
+  }
+  function iBox(ox,oy,oz,dx,dy,dz,b) {
+    let tmin=-Infinity,tmax=Infinity,nx=0,ny=0,nz=0;
+    const ix=dx!==0?1/dx:1e9; let t1=(b.min[0]-ox)*ix,t2=(b.max[0]-ox)*ix,sg=-1;
+    if(t1>t2){const t=t1;t1=t2;t2=t;sg=1;} if(t1>tmin){tmin=t1;nx=sg;ny=0;nz=0;} tmax=Math.min(tmax,t2); if(tmin>tmax)return null;
+    const iy=dy!==0?1/dy:1e9; t1=(b.min[1]-oy)*iy;t2=(b.max[1]-oy)*iy;sg=-1;
+    if(t1>t2){const t=t1;t1=t2;t2=t;sg=1;} if(t1>tmin){tmin=t1;nx=0;ny=sg;nz=0;} tmax=Math.min(tmax,t2); if(tmin>tmax)return null;
+    const iz=dz!==0?1/dz:1e9; t1=(b.min[2]-oz)*iz;t2=(b.max[2]-oz)*iz;sg=-1;
+    if(t1>t2){const t=t1;t1=t2;t2=t;sg=1;} if(t1>tmin){tmin=t1;nx=0;ny=0;nz=sg;} tmax=Math.min(tmax,t2);
+    if(tmin>tmax||tmin<0.2)return null; return {t:tmin,nx,ny,nz};
+  }
+  function iSphere(ox,oy,oz,dx,dy,dz,s) {
+    const lx=ox-s.cx,ly=oy-s.cy,lz=oz-s.cz,b=lx*dx+ly*dy+lz*dz,c=lx*lx+ly*ly+lz*lz-s.r*s.r,d=b*b-c;
+    if(d<0)return null; const t=-b-Math.sqrt(d); if(t<0.2)return null;
+    const inv=1/s.r; return {t,nx:(ox+dx*t-s.cx)*inv,ny:(oy+dy*t-s.cy)*inv,nz:(oz+dz*t-s.cz)*inv};
+  }
+  function iCyl(ox,oy,oz,dx,dy,dz,c) {
+    const lx=ox-c.cx,lz=oz-c.cz,A=dx*dx+dz*dz; if(A<1e-6)return null;
+    const B=2*(lx*dx+lz*dz),C=lx*lx+lz*lz-c.r*c.r,d=B*B-4*A*C; if(d<0)return null;
+    const t=(-B-Math.sqrt(d))/(2*A); if(t<0.2)return null;
+    const y=oy+dy*t; if(y<c.y0||y>c.y1)return null;
+    const inv=1/c.r; return {t,nx:(ox+dx*t-c.cx)*inv,ny:0,nz:(oz+dz*t-c.cz)*inv};
+  }
+  function scanCampus(prims) {
+    const rand = seededRandom(7731);
+    const ox=0,oy=2.2,oz=0,channels=40,azSteps=1152,maxRange=70,out=[];
+    for(let ch=0;ch<channels;ch++){
+      const el=(3-28*Math.pow(1-ch/(channels-1),1.6))*Math.PI/180;
+      const cosEl=Math.cos(el),sinEl=Math.sin(el),off=(ch%3)*0.002;
+      for(let a=0;a<azSteps;a++){
+        const az=(a/azSteps)*Math.PI*2+off,dx=Math.cos(az)*cosEl,dy=sinEl,dz=Math.sin(az)*cosEl;
+        let bestT=maxRange,hit=null,hp=null;
+        if(dy<-1e-4){const tg=-oy/dy;if(tg>2.2&&tg<bestT){bestT=tg;hit={t:tg,nx:0,ny:1,nz:0};hp={mat:'ground',oid:0};}}
+        for(let p=0;p<prims.length;p++){
+          const pr=prims[p];
+          const r=pr.type==='box'?iBox(ox,oy,oz,dx,dy,dz,pr):pr.type==='sphere'?iSphere(ox,oy,oz,dx,dy,dz,pr):iCyl(ox,oy,oz,dx,dy,dz,pr);
+          if(r&&r.t<bestT){bestT=r.t;hit=r;hp=pr;}
+        }
+        if(!hit)continue;
+        let hx=ox+dx*hit.t,hy=oy+dy*hit.t,hz=oz+dz*hit.t;
+        const nd=Math.abs(hit.nx*dx+hit.ny*dy+hit.nz*dz);
+        let refl=0.45,m=hp.mat;
+        if(m==='facade'){const wx=Math.abs(Math.sin(hx*1.15))>0.72,wy=hy>1.8&&Math.abs(Math.sin(hy*1.3))>0.65;if(wx&&wy){if(rand()<0.45)continue;refl=0.16;}else refl=0.55;}
+        else if(m==='foliage'){if(rand()<0.35)continue;hx+=(rand()-0.5)*0.3;hy+=(rand()-0.5)*0.3;hz+=(rand()-0.5)*0.3;refl=0.6;}
+        else if(m==='paint')refl=0.8; else if(m==='glass')refl=0.18; else if(m==='people')refl=0.58; else if(m==='pole')refl=0.75;
+        else if(m==='ground'){const wk=Math.abs(hz)<3.4,ln=Math.abs(hz)<0.18&&Math.sin(hx*1.1)>0.2;refl=ln?1:(wk?0.52:0.28);}
+        out.push(hx,hy,hz,Math.min(1,refl*(0.45+0.55*nd)),hp.oid,az/(Math.PI*2));
+      }
+    }
+    return new Float32Array(out);
+  }
+  const TICKET_ZONES = [
+    { oid:1, id:'HD-2026-003', label:'HD-2026-003 · Water Point',    min:[-12.5,0,7.9],   max:[-8.5,3.0,11.1] },
+    { oid:2, id:'HD-2026-004', label:'HD-2026-004 · Block B Washroom', min:[12.7,0,-9.2],   max:[19.3,4.6,-3.8] },
+    { oid:3, id:'HD-2026-005', label:'HD-2026-005 · Library Wi-Fi',   min:[7.3,0,7.0],     max:[20.7,9.0,16.0] },
+    { oid:4, id:'HD-2026-006', label:'HD-2026-006 · Computer Lab 1',  min:[-9.7,0,-13.4],  max:[-2.3,7.8,-7.6] }
+  ];
+  function makeBoxLines(boxes){
+    const v=[];
+    boxes.forEach(b=>{
+      const [x0,y0,z0]=b.min,[x1,y1,z1]=b.max,o=b.oid||0;
+      [[x0,y0,z0,x1,y0,z0],[x1,y0,z0,x1,y0,z1],[x1,y0,z1,x0,y0,z1],[x0,y0,z1,x0,y0,z0],
+       [x0,y1,z0,x1,y1,z0],[x1,y1,z0,x1,y1,z1],[x1,y1,z1,x0,y1,z1],[x0,y1,z1,x0,y1,z0],
+       [x0,y0,z0,x0,y1,z0],[x1,y0,z0,x1,y1,z0],[x1,y0,z1,x1,y1,z1],[x0,y0,z1,x0,y1,z1]]
+      .forEach(e=>v.push(e[0],e[1],e[2],o,e[3],e[4],e[5],o));
+    });
+    return new Float32Array(v);
+  }
+  function compile(gl,t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh;}
+  function prog(gl,vs,fs){const p=gl.createProgram();gl.attachShader(p,compile(gl,gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl,gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p;}
+
+  function mount(root, onSelect) {
+    const canvas = root.querySelector('.ld-canvas');
+    const labelsEl = root.querySelector('.ld-labels');
+    const listEl = root.querySelector('.ld-track-list');
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+    if (!gl) { root.classList.add('no-webgl'); return () => {}; }
+
+    const cloud = scanCampus(buildCampusScene()), count = cloud.length / 6;
+    const ptP = prog(gl,
+      `attribute vec3 aPos; attribute float aInt,aOid,aAz; uniform mat4 uVP; uniform float uDpr,uBeam,uTurn,uSelected; uniform vec3 uOff[3]; varying float vFresh,vAlpha;
+       void main(){ vec3 p=aPos; if(aOid>10.5&&aOid<11.5)p.x+=uOff[0].x; if(aOid>11.5&&aOid<12.5)p.x+=uOff[1].x; if(aOid>12.5&&aOid<13.5)p.x+=uOff[2].x;
+       vec4 cp=uVP*vec4(p,1.0); gl_Position=cp; float age=fract(uBeam-aAz); float vis=(uTurn<1.0&&aAz>uBeam)?0.0:1.0;
+       float fresh=exp(-16.0*age)*vis; float dist=length(p.xz); float fade=smoothstep(3.0,5.5,dist)*(1.0-smoothstep(36.0,66.0,dist));
+       float gf=p.y<0.05?0.62:1.0; float sel=(uSelected>0.5&&abs(aOid-uSelected)<0.4)?1.0:0.0; float dim=(uSelected>0.5&&sel<0.5&&aOid<10.0)?0.26:1.0;
+       vFresh=max(fresh,sel*0.92); vAlpha=(0.34+0.6*aInt)*fade*gf*vis*dim; gl_PointSize=max(1.3,(1.0+1.1*aInt+1.8*vFresh)*uDpr*62.0/max(1.0,cp.w)); }`,
+      `precision mediump float; varying float vFresh,vAlpha;
+       void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5)discard; float soft=1.0-smoothstep(0.22,0.5,r);
+       vec3 col=mix(vec3(0.07,0.09,0.13),vec3(1.0,0.353,0.122),vFresh); if(r<0.16&&vFresh>0.5)col=mix(col,vec3(1.0,0.94,0.88),0.45);
+       float a=vAlpha*soft; gl_FragColor=vec4(col*a,a); }`
+    );
+    const gP = prog(gl,
+      `attribute vec2 aP; uniform mat4 uVP; varying vec2 vW; void main(){vW=aP;gl_Position=uVP*vec4(aP.x,0.01,aP.y,1.0);}`,
+      `precision mediump float; varying vec2 vW; uniform float uBeam;
+       void main(){ float r=length(vW); if(r>52.0)discard; float az=fract(atan(vW.y,vW.x)/6.2831853); float age=fract(uBeam-az);
+       float wake=exp(-9.0*age)*(1.0-smoothstep(4.0,48.0,r))*0.22; float pulse=exp(-pow((r-uBeam*44.0)*0.55,2.0))*0.18;
+       float ring=(abs(r-12.0)<0.14||abs(r-24.0)<0.14||abs(r-36.0)<0.14||abs(r-48.0)<0.14)?0.12:0.0;
+       float a=wake+pulse+ring; vec3 c=(wake+pulse>ring)?vec3(1.0,0.353,0.122):vec3(0.07,0.09,0.13); gl_FragColor=vec4(c*a,a); }`
+    );
+    const lP = prog(gl,
+      `attribute vec3 aPos; attribute float aOid; uniform mat4 uVP; uniform float uSelected; varying float vO,vS;
+       void main(){gl_Position=uVP*vec4(aPos,1.0);vO=aOid;vS=(uSelected>0.5&&abs(aOid-uSelected)<0.4)?1.0:0.0;}`,
+      `precision mediump float; varying float vO,vS; uniform float uSelected;
+       void main(){ float a=vO>0.5?(uSelected<0.5?0.8:(vS>0.5?1.0:0.16)):0.22; vec3 c=vO>0.5?vec3(1.0,0.353,0.122):vec3(0.07,0.09,0.13); gl_FragColor=vec4(c*a,a); }`
+    );
+
+    const ptB=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,ptB); gl.bufferData(gl.ARRAY_BUFFER,cloud,gl.STATIC_DRAW);
+    const gB=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,gB); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-55,-55,55,-55,-55,55,55,55]),gl.STATIC_DRAW);
+    const lv=makeBoxLines(TICKET_ZONES), lB=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,lB); gl.bufferData(gl.ARRAY_BUFFER,lv,gl.STATIC_DRAW);
+
+    labelsEl.innerHTML='';
+    const lNodes=TICKET_ZONES.map(z=>{const el=document.createElement('div');el.className='ld-label';el.textContent=z.label;labelsEl.appendChild(el);return{z,el};});
+    let selOid=0;
+    function renderTrack(){
+      const ts=getTickets(); listEl.innerHTML='';
+      TICKET_ZONES.forEach(z=>{
+        const t=ts.find(x=>x.id===z.id)||{id:z.id,loc:'Campus',status:'Open'};
+        const b=document.createElement('button'); b.type='button'; b.className='ld-track-row';
+        b.setAttribute('aria-pressed',selOid===z.oid?'true':'false');
+        b.innerHTML=`<span class="ld-sq"></span><span class="ld-track-info"><b>${esc(t.id)}</b><small>${esc(t.loc)}</small></span><span class="ld-track-status">${esc(t.status)}</span>`;
+        b.onclick=()=>{selOid=selOid===z.oid?0:z.oid;renderTrack();if(onSelect&&selOid)onSelect(t.id);};
+        listEl.appendChild(b);
+      });
+    }
+    renderTrack();
+
+    let yaw=0.62,pitch=0.56,vy=0,vp=0,drag=false,lx=0,ly=0;
+    const dn=e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture?.(e.pointerId);};
+    const mv=e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;vy=-dx*0.0055;vp=dy*0.0045;yaw+=vy;pitch=Math.max(0.22,Math.min(1.2,pitch+vp));};
+    const up=()=>{drag=false;};
+    canvas.addEventListener('pointerdown',dn); window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up);
+
+    let w=0,h=0,dpr=1;
+    const rs=()=>{dpr=Math.min(window.devicePixelRatio||1,2);w=root.clientWidth;h=root.clientHeight;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);gl.viewport(0,0,canvas.width,canvas.height);};
+    window.addEventListener('resize',rs); rs();
+
+    const P=makeMat4(),V=makeMat4(),VP=makeMat4();
+    const mul=(o,a,b)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;};
+    let raf=0,st=performance.now();
+    const frame=now=>{
+      const t=(now-st)/1000,tall=w<760;
+      if(!drag&&!reduced){yaw+=0.02*0.016+vy;pitch=Math.max(0.22,Math.min(1.2,pitch+vp));vy*=0.92;vp*=0.92;}
+      const dist=tall?58:42,fov=(tall?40:30)*Math.PI/180;
+      perspective(P,fov,w/Math.max(1,h),0.5,200,tall?0:-0.36,tall?-0.36:0);
+      lookAt(V,[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,3+Math.cos(yaw)*Math.cos(pitch)*dist],[0,0,3],[0,1,0]);
+      mul(VP,P,V);
+      const beam=reduced?0.65:((t/2.4)%1),turn=reduced?2.0:(t/2.4);
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+
+      gl.useProgram(gP); gl.bindBuffer(gl.ARRAY_BUFFER,gB);
+      const gp=gl.getAttribLocation(gP,'aP'); gl.enableVertexAttribArray(gp); gl.vertexAttribPointer(gp,2,gl.FLOAT,false,0,0);
+      gl.uniformMatrix4fv(gl.getUniformLocation(gP,'uVP'),false,VP); gl.uniform1f(gl.getUniformLocation(gP,'uBeam'),beam);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+      gl.useProgram(ptP); gl.bindBuffer(gl.ARRAY_BUFFER,ptB);
+      const a0=gl.getAttribLocation(ptP,'aPos'),a1=gl.getAttribLocation(ptP,'aInt'),a2=gl.getAttribLocation(ptP,'aOid'),a3=gl.getAttribLocation(ptP,'aAz');
+      gl.enableVertexAttribArray(a0); gl.vertexAttribPointer(a0,3,gl.FLOAT,false,24,0);
+      gl.enableVertexAttribArray(a1); gl.vertexAttribPointer(a1,1,gl.FLOAT,false,24,12);
+      gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2,1,gl.FLOAT,false,24,16);
+      gl.enableVertexAttribArray(a3); gl.vertexAttribPointer(a3,1,gl.FLOAT,false,24,20);
+      gl.uniformMatrix4fv(gl.getUniformLocation(ptP,'uVP'),false,VP); gl.uniform1f(gl.getUniformLocation(ptP,'uDpr'),dpr);
+      gl.uniform1f(gl.getUniformLocation(ptP,'uBeam'),beam); gl.uniform1f(gl.getUniformLocation(ptP,'uTurn'),turn);
+      gl.uniform1f(gl.getUniformLocation(ptP,'uSelected'),selOid);
+      gl.uniform3fv(gl.getUniformLocation(ptP,'uOff'),new Float32Array([reduced?0:Math.sin(t*0.35)*8,0,0,reduced?0:Math.cos(t*0.28)*7,0,0,reduced?0:Math.sin(t*0.22+1)*9,0,0]));
+      gl.drawArrays(gl.POINTS,0,count);
+
+      gl.useProgram(lP); gl.bindBuffer(gl.ARRAY_BUFFER,lB);
+      const bp=gl.getAttribLocation(lP,'aPos'),bo=gl.getAttribLocation(lP,'aOid');
+      gl.enableVertexAttribArray(bp); gl.vertexAttribPointer(bp,3,gl.FLOAT,false,16,0);
+      gl.enableVertexAttribArray(bo); gl.vertexAttribPointer(bo,1,gl.FLOAT,false,16,12);
+      gl.uniformMatrix4fv(gl.getUniformLocation(lP,'uVP'),false,VP); gl.uniform1f(gl.getUniformLocation(lP,'uSelected'),selOid);
+      gl.drawArrays(gl.LINES,0,lv.length/4);
+
+      lNodes.forEach(({z,el})=>{
+        const cx=(z.min[0]+z.max[0])/2,cy=z.max[1]+0.9,cz=(z.min[2]+z.max[2])/2;
+        const rx=VP[0]*cx+VP[4]*cy+VP[8]*cz+VP[12],ry=VP[1]*cx+VP[5]*cy+VP[9]*cz+VP[13],rw=VP[3]*cx+VP[7]*cy+VP[11]*cz+VP[15];
+        if(rw<=0.1){el.style.opacity='0';return;}
+        const sx=(rx/rw*0.5+0.5)*w,sy=(-ry/rw*0.5+0.5)*h;
+        const ok=sx>50&&sx<w-50&&sy>40&&sy<h-40&&(tall||sx>w*0.42);
+        el.style.opacity=ok?(selOid&&selOid!==z.oid?'0.25':'1'):'0';
+        el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;
+        el.classList.toggle('active',selOid===z.oid);
+      });
+      if(!reduced) raf=requestAnimationFrame(frame);
+    };
+    raf=requestAnimationFrame(frame);
+    return ()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',rs);canvas.removeEventListener('pointerdown',dn);window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);listEl.innerHTML='';labelsEl.innerHTML='';};
+  }
+  return { mount };
+})();
+
+/* =====================================================================
+   9-PAGE APP STATE & ROUTER
+   Pages: home | map | track | departments | analytics | faq | auth | student | admin
+   ===================================================================== */
+const state = {
+  page: 'home',
+  user: null,
+  authRole: 'student',
+  authMode: 'signin',
+  portalTab: 'dash',
+  trackQuery: '',
+  selectedZone: 'library',
+  filters: { q: '', cat: '', status: '', priority: '' },
+  drawerId: null,
+  cmdOpen: false,
+  cmdQuery: '',
+  toast: ''
+};
+let scanCleanup = null;
+
+function toast(msg) {
+  state.toast = msg;
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el?.remove(); }, 2800);
+}
+
+function go(page, extra = {}) {
+  if (scanCleanup) { scanCleanup(); scanCleanup = null; }
+  state.page = page;
+  Object.assign(state, extra);
+  render();
+  window.scrollTo(0, 0);
+}
+
+function shrinkPhoto(file) {
+  return new Promise(res => {
+    if (!file || !file.size) return res('');
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 720 / img.width), c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => res(''); img.src = url;
+  });
+}
+
+function exportCSV() {
+  const rows = getTickets();
+  const head = ['ID','Category','Location','Priority','Department','Status','Date','Upvotes','Description'];
+  const csv = [head.join(','), ...rows.map(t =>
+    [t.id, t.cat, t.loc, t.priority||'Normal', t.dept, t.status, t.date, t.upvotes||0, `"${(t.desc||'').replace(/"/g,'""')}"`].join(',')
+  )].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'smart-helpdesk-tickets.csv'; a.click();
+  toast('Exported tickets to CSV.');
+}
+
+function renderTopNav() {
+  const links = [
+    ['home', 'Home'],
+    ['map', 'Campus Map'],
+    ['track', 'Track Ticket'],
+    ['departments', 'Departments'],
+    ['analytics', 'Analytics'],
+    ['faq', 'Help & FAQ']
+  ];
+  return `
+  <header class="topnav">
+    <div class="brand" data-go="home">
+      <span class="brand-glyph"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.2" fill="#ff5a1f" stroke="none"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/></svg></span>
+      <span>Smart HelpDesk</span>
+    </div>
+    <nav class="nav-links" aria-label="Primary">
+      ${links.map(([p, l]) => `<button class="nav-link ${state.page===p?'active':''}" data-go="${p}">${l}</button>`).join('')}
+    </nav>
+    <div class="nav-actions">
+      <button class="btn btn-ghost btn-sm" id="navCmdBtn" title="Command Palette">⌘K</button>
+      ${state.user
+        ? `<button class="btn btn-dark btn-sm" data-go="${state.user.role==='admin'?'admin':'student'}">${state.user.role==='admin'?'Admin':'Student'} Portal</button>`
+        : `<button class="btn btn-ghost btn-sm" data-auth="admin">Admin</button><button class="btn btn-dark btn-sm" data-auth="student">Student Login</button>`}
+    </div>
+  </header>`;
+}
+
+function renderFooter() {
+  return `
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <div class="brand" style="color:#fff;margin-bottom:10px">
+            <span class="brand-glyph" style="background:rgba(255,255,255,0.12)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.2" fill="#ff5a1f" stroke="none"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/></svg></span>
+            <span>Smart HelpDesk</span>
+          </div>
+          <p style="margin:0;line-height:1.6;max-width:34ch">Campus complaint and help-request prototype for the University of Kashmir — Institute of Technology, Zakura Campus (DYD Semester 4).</p>
+        </div>
+        <div class="foot-col">
+          <b>Explore</b>
+          <button data-go="home">Home & 3D Scan</button>
+          <button data-go="map">Interactive Campus Map</button>
+          <button data-go="track">Public Ticket Tracker</button>
+          <button data-go="analytics">Live Analytics</button>
+        </div>
+        <div class="foot-col">
+          <b>Portals</b>
+          <button data-auth="student">Student Portal</button>
+          <button data-auth="admin">Admin Command Center</button>
+          <button data-go="departments">Departments & SLA</button>
+          <button data-go="faq">Help & FAQ</button>
+        </div>
+        <div class="foot-col">
+          <b>Local Prototype</b>
+          <button id="footExportBtn">Export Tickets (CSV)</button>
+          <button id="footResetBtn">Reset Demo Data</button>
+          <span class="mono" style="display:block;margin-top:8px;font-size:11.5px;opacity:0.7">Zero Cloud · Browser Storage</span>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>Smart HelpDesk · Academic Exhibition Prototype (Illustrative Data)</span>
+        <span>Press Ctrl+K anywhere to navigate</span>
+      </div>
+    </div>
+  </footer>`;
+}
+
+/* ---------------- PAGE 1: HOME (SCROLLABLE LANDING + 3D SCANNER) ---------------- */
+function renderHome() {
+  const ts = getTickets();
+  const open = ts.filter(t => t.status !== 'Resolved').length;
+  const resolved = ts.filter(t => t.status === 'Resolved').length;
+  const rate = ts.length ? Math.round((resolved / ts.length) * 100) : 0;
+
+  return `
+  <section class="ld" data-ld="campus">
+    <canvas class="ld-canvas" aria-hidden="true"></canvas>
+    <div class="ld-fallback" aria-hidden="true"></div>
+    <div class="ld-fade" aria-hidden="true"></div>
+    <div class="ld-labels" aria-hidden="true"></div>
+    <div class="ld-main">
+      <div class="ld-copy">
+        <div class="ld-kicker"><span class="dot"></span>Zakura Campus · Smart HelpDesk</div>
+        <h1>A better campus starts with being heard.</h1>
+        <p>Report facility issues in one place and track every ticket from submission to resolution. Drag the procedural campus model to look around.</p>
+        <div class="ld-cta">
+          <button class="btn btn-dark" data-auth="student">Student Login</button>
+          <button class="btn btn-ghost" data-auth="admin">Administrator Login</button>
+          <button class="btn btn-ghost" data-go="track">Track a Ticket →</button>
+        </div>
+        <div class="ld-hint">
+          <span>100% local · Zero cloud</span><span>·</span>
+          <span>Press <span class="kbd">Ctrl</span> + <span class="kbd">K</span> to jump</span>
+        </div>
+      </div>
+      <div class="ld-side">
+        <aside class="ld-tracker" aria-label="Live Tickets">
+          <div class="ld-tracker-head"><strong>Live Tickets</strong><span>${open} open issues</span></div>
+          <div class="ld-track-list"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker">
+    <div class="ticker-track">
+      ${[...ts, ...ts].map(t => `<span class="ticker-item"><span class="ticker-dot"></span><b>${esc(t.id)}</b> · ${esc(t.loc)} · ${esc(t.status)}</span>`).join('')}
+    </div>
+  </div>
+
+  <section class="band band-white">
+    <div class="wrap">
+      <div class="sec-kicker">01 / Live Snapshot</div>
+      <h2 class="sec-title">Transparent campus maintenance, measured locally.</h2>
+      <p class="sec-sub">Every complaint moves through one auditable lifecycle—from the moment a student reports it to final closure by the assigned department.</p>
+      <div class="grid-4">
+        <div class="card card-hover"><div class="stat-num">${ts.length}</div><div class="stat-label">Total Logged Tickets</div></div>
+        <div class="card card-hover"><div class="stat-num accent">${open}</div><div class="stat-label">Active Open Issues</div></div>
+        <div class="card card-hover"><div class="stat-num">${resolved}</div><div class="stat-label">Resolved Issues</div></div>
+        <div class="card card-hover"><div class="stat-num">${rate}%</div><div class="stat-label">Resolution Rate</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-tint">
+    <div class="wrap">
+      <div class="sec-kicker">02 / Workflow</div>
+      <h2 class="sec-title">Four clear steps from report to fix.</h2>
+      <div class="grid-4">
+        <div class="card card-hover"><div class="mono accent" style="font-size:12px;font-weight:700;margin-bottom:10px">STEP 01</div><b style="font-size:16px">Report an Issue</b><p class="dim" style="font-size:13.5px;margin:8px 0 0;line-height:1.55">Pick a category, exact room or wing, priority level, and attach a locally compressed photo.</p></div>
+        <div class="card card-hover"><div class="mono accent" style="font-size:12px;font-weight:700;margin-bottom:10px">STEP 02</div><b style="font-size:16px">Instant Ticket ID</b><p class="dim" style="font-size:13.5px;margin:8px 0 0;line-height:1.55">The app generates a unique ID like <span class="mono">HD-2026-007</span> and stores the record in browser storage.</p></div>
+        <div class="card card-hover"><div class="mono accent" style="font-size:12px;font-weight:700;margin-bottom:10px">STEP 03</div><b style="font-size:16px">Department Dispatch</b><p class="dim" style="font-size:13.5px;margin:8px 0 0;line-height:1.55">Admins filter the queue, assign Electrical, IT, Sanitation, or Water Works, and post remarks.</p></div>
+        <div class="card card-hover"><div class="mono accent" style="font-size:12px;font-weight:700;margin-bottom:10px">STEP 04</div><b style="font-size:16px">Verified Closure</b><p class="dim" style="font-size:13.5px;margin:8px 0 0;line-height:1.55">Students see every dated status update on a clean 4-stage timeline until marked Resolved.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-white">
+    <div class="wrap">
+      <div class="sec-kicker">03 / Capabilities</div>
+      <h2 class="sec-title">Built as a complete 9-page campus system.</h2>
+      <div class="grid-3">
+        <div class="card card-hover"><b style="font-size:16px">Interactive Campus Map</b><p class="dim" style="font-size:13.5px;margin:8px 0 14px;line-height:1.55">Inspect open ticket counts across Academic Blocks A & B, Computer Lab 1, Library, and Water Point.</p><button class="btn btn-ghost btn-sm" data-go="map">Open Map →</button></div>
+        <div class="card card-hover"><b style="font-size:16px">Public Ticket Tracker</b><p class="dim" style="font-size:13.5px;margin:8px 0 14px;line-height:1.55">Look up any ticket ID without signing in, upvote pressing issues, and inspect full remarks.</p><button class="btn btn-ghost btn-sm" data-go="track">Track Ticket →</button></div>
+        <div class="card card-hover"><b style="font-size:16px">Departments & SLA Matrix</b><p class="dim" style="font-size:13.5px;margin:8px 0 14px;line-height:1.55">Clear response-time targets, extensions, and scopes for all 6 campus maintenance units.</p><button class="btn btn-ghost btn-sm" data-go="departments">View Units →</button></div>
+        <div class="card card-hover"><b style="font-size:16px">Live Analytics Hub</b><p class="dim" style="font-size:13.5px;margin:8px 0 14px;line-height:1.55">Spot recurring bottlenecks by category, department workload, priority, and monthly volume.</p><button class="btn btn-ghost btn-sm" data-go="analytics">View Analytics →</button></div>
+        <div class="card card-hover"><b style="font-size:16px">Command Palette (Ctrl+K)</b><p class="dim" style="font-size:13.5px;margin:8px 0 14px;line-height:1.55">Keyboard-first navigation to jump straight to any page, role portal, or specific ticket ID.</p><button class="btn btn-ghost btn-sm" id="homeCmdBtn">Try Ctrl+K →</button></div>
+        <div class="card card-hover"><b style="font-size:16px">One-Click CSV Export</b><p class="dim" style="font-size:13.5px;margin:8px 0 14px;line-height:1.55">Download your entire local complaint log as a spreadsheet-ready CSV anytime for presentations.</p><button class="btn btn-ghost btn-sm" id="homeExportBtn">Export CSV →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-dark">
+    <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px">
+      <div>
+        <div class="sec-kicker">Ready to demo</div>
+        <h2 class="sec-title" style="color:#fff">Try both portals with built-in local accounts.</h2>
+        <p class="dim mono" style="margin:8px 0 0;font-size:13px">Student: student@demo.in / student123 &nbsp;|&nbsp; Admin: admin@demo.in / admin123</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-accent" data-auth="student">Open Student Portal</button>
+        <button class="btn btn-ghost" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.22)" data-auth="admin">Open Admin Center</button>
+      </div>
+    </div>
+  </section>
+  ${renderFooter()}`;
+}
+
+/* ---------------- PAGE 2: INTERACTIVE 2D CAMPUS MAP ---------------- */
+function renderMap() {
+  const ts = getTickets();
+  const selZone = CAMPUS_ZONES.find(z => z.key === state.selectedZone) || CAMPUS_ZONES[0];
+  const zoneTickets = ts.filter(t => t.zone === selZone.key);
+  return `
+  <div class="page-shell"><div class="wrap">
+    <div class="page-head">
+      <div><div class="sec-kicker">Page 02 / Spatial View</div><h1>Interactive Campus Map</h1><p>Click any wing or facility zone at Zakura Campus to inspect active and past tickets.</p></div>
+      <button class="btn btn-accent btn-sm" data-auth="student">+ Report Issue Here</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start" class="map-layout">
+      <div class="campus-map">
+        ${CAMPUS_ZONES.map(z => {
+          const openCnt = ts.filter(t => t.zone === z.key && t.status !== 'Resolved').length;
+          return `<div class="zone-box ${state.selectedZone===z.key?'active':''}" data-zone="${z.key}" style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%">
+            <div><b style="font-size:13.5px;display:block">${esc(z.name)}</b><small class="dim" style="font-size:11.5px">${esc(z.desc)}</small></div>
+            <span class="zone-badge ${openCnt===0?'clear':''}">${openCnt} open</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="card">
+        <div class="sec-kicker">Selected Zone</div>
+        <h2 style="margin:0 0 6px;font-size:22px;letter-spacing:-0.02em">${esc(selZone.name)}</h2>
+        <p class="dim" style="margin:0 0 16px;font-size:13.5px">${esc(selZone.desc)}</p>
+        ${zoneTickets.length ? zoneTickets.map(t => `
+          <div style="border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:10px;background:var(--bg-top)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <b class="mono" style="font-size:12.5px">${esc(t.id)}</b>
+              <span class="pill ${statusClass(t.status)}">${esc(t.status)}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:600">${esc(t.cat)}</div>
+            <div class="dim" style="font-size:12.5px;margin:4px 0 8px">${esc(t.desc)}</div>
+            <button class="btn btn-ghost btn-sm" data-open="${esc(t.id)}">Open Timeline →</button>
+          </div>`).join('') : '<p class="dim" style="font-size:13.5px">No tickets logged in this zone yet.</p>'}
+      </div>
+    </div>
+  </div></div>${renderFooter()}`;
+}
+
+/* ---------------- PAGE 3: PUBLIC TICKET TRACKER ---------------- */
+function renderTrack() {
+  const ts = getTickets();
+  const q = state.trackQuery.trim().toLowerCase();
+  const found = q ? ts.filter(t => t.id.toLowerCase().includes(q) || t.loc.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q)) : ts;
+  return `
+  <div class="page-shell"><div class="wrap">
+    <div class="page-head">
+      <div><div class="sec-kicker">Page 03 / Public Lookup</div><h1>Track Any Ticket</h1><p>Enter a complaint ID (like <span class="mono">HD-2026-005</span>), location, or category. Upvote issues affecting you too.</p></div>
+    </div>
+    <div class="card" style="margin-bottom:18px;display:flex;gap:10px;flex-wrap:wrap">
+      <input class="input" id="trackInput" style="flex:1;min-width:220px" placeholder="Search by ID (HD-2026-003), location, or category..." value="${esc(state.trackQuery)}">
+      <button class="btn btn-dark" id="trackClearBtn">Clear</button>
+    </div>
+    <div class="grid-2" style="margin-top:0">
+      ${found.slice().reverse().map(t => `
+        <div class="card card-hover" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span class="mono" style="font-weight:700;font-size:13.5px">${esc(t.id)}</span>
+              <span class="pill ${statusClass(t.status)}">${esc(t.status)}</span>
+            </div>
+            <b style="font-size:16px">${esc(t.cat)}</b>
+            <div class="dim" style="font-size:13px;margin:4px 0 8px">${esc(t.loc)} · Dept: ${esc(t.dept)}</div>
+            <p class="dim" style="margin:0;font-size:13.5px;line-height:1.5">${esc(t.desc)}</p>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--line)">
+            <button class="btn btn-ghost btn-sm" data-upvote="${esc(t.id)}">▲ Me Too (${t.upvotes || 0})</button>
+            <button class="btn btn-dark btn-sm" data-open="${esc(t.id)}">View Timeline →</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div></div>${renderFooter()}`;
+}
+
+/* ---------------- PAGE 4: DEPARTMENTS & SLA DIRECTORY ---------------- */
+function renderDepartments() {
+  const ts = getTickets();
+  return `
+  <div class="page-shell"><div class="wrap">
+    <div class="page-head">
+      <div><div class="sec-kicker">Page 04 / Service Units</div><h1>Departments & SLA Targets</h1><p>Campus maintenance teams responsible for resolving Smart HelpDesk complaints.</p></div>
+    </div>
+    <div class="grid-3" style="margin-top:0">
+      ${DEPT_DIRECTORY.map(d => {
+        const active = ts.filter(t => t.dept === d.name && t.status !== 'Resolved').length;
+        const done = ts.filter(t => t.dept === d.name && t.status === 'Resolved').length;
+        return `<div class="card card-hover">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <b style="font-size:17px">${esc(d.name)}</b>
+            <span class="mono" style="font-size:11.5px;padding:3px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-weight:700">SLA ${esc(d.sla)}</span>
+          </div>
+          <div class="dim" style="font-size:13.5px;margin-bottom:12px">${esc(d.scope)}</div>
+          <div style="font-size:12.5px;display:grid;gap:4px;border-top:1px solid var(--line);padding-top:10px">
+            <div><span class="dim">Hours:</span> ${esc(d.hours)}</div>
+            <div><span class="dim">Contact:</span> <span class="mono">${esc(d.ext)} · ${esc(d.email)}</span></div>
+            <div style="margin-top:6px"><span class="pill Under-Review">${active} active</span> <span class="pill Resolved">${done} resolved</span></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div></div>${renderFooter()}`;
+}
+
+/* ---------------- PAGE 5: ANALYTICS HUB ---------------- */
+function renderBars(title, rows, useOrange) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return `<div class="card"><h3 style="margin:0 0 12px;font-size:15px">${esc(title)}</h3>
+    ${rows.map(([l, v]) => `<div class="chart-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l)}</span><div class="chart-track"><div class="chart-fill ${useOrange?'orange':''}" style="width:${(v/max)*100}%"></div></div><b class="mono" style="text-align:right">${v}</b></div>`).join('')}
+  </div>`;
+}
+function renderAnalytics() {
+  const ts = getTickets();
+  const months = [...new Set(ts.map(t => t.date.slice(0, 7)))].sort();
+  return `
+  <div class="page-shell"><div class="wrap">
+    <div class="page-head">
+      <div><div class="sec-kicker">Page 05 / Insights</div><h1>Campus Analytics Hub</h1><p>Aggregated metrics computed live from your local Smart HelpDesk database.</p></div>
+      <button class="btn btn-dark btn-sm" id="analyticsExportBtn">Download CSV Report</button>
+    </div>
+    <div class="grid-4" style="margin-top:0;margin-bottom:20px">
+      <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Total Tickets</div><div class="stat-num" style="margin-top:6px">${ts.length}</div></div>
+      <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Open Queue</div><div class="stat-num accent" style="margin-top:6px">${ts.filter(t=>t.status!=='Resolved').length}</div></div>
+      <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Resolved</div><div class="stat-num" style="margin-top:6px">${ts.filter(t=>t.status==='Resolved').length}</div></div>
+      <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Community Upvotes</div><div class="stat-num" style="margin-top:6px">${ts.reduce((a,b)=>a+(b.upvotes||0),0)}</div></div>
+    </div>
+    ${renderBars('Complaints by Category', CATS.map(c => [c, ts.filter(t=>t.cat===c).length]), false)}
+    <div class="grid-2" style="margin-top:16px">
+      ${renderBars('By Status', STATUSES.map(s => [s, ts.filter(t=>t.status===s).length]), true)}
+      ${renderBars('By Priority', PRIORITIES.map(p => [p, ts.filter(t=>(t.priority||'Normal')===p).length]), false)}
+      ${renderBars('Department Workload', DEPTS.map(d => [d, ts.filter(t=>t.dept===d).length]), true)}
+      ${renderBars('Monthly Volume', months.map(m => [m, ts.filter(t=>t.date.startsWith(m)).length]), false)}
+    </div>
+  </div></div>${renderFooter()}`;
+}
+
+/* ---------------- PAGE 6: HELP & FAQ ---------------- */
+function renderFAQ() {
+  const faqs = [
+    ['Does this website use Firebase or any cloud database?', 'No. This edition runs 100% locally in your browser using localStorage. Zero internet, zero API keys, and zero free-tier limits are needed.'],
+    ['How do I submit a complaint?', 'Open the Student Portal (demo: student@demo.in / student123), click Submit Complaint, choose a category, location, priority, description, and optional photo.'],
+    ['Can I attach a photo to a complaint?', 'Yes. Photos are automatically resized and compressed inside your browser before saving so they load quickly even offline.'],
+    ['How does the Admin portal work?', 'Sign in as admin@demo.in / admin123. You can filter the queue, assign departments, change ticket status, post remarks visible to students, and export CSV reports.'],
+    ['What is the Ctrl + K Command Palette?', 'Press Ctrl+K (or Cmd+K on Mac) anywhere on the website to quickly jump between all 9 pages or open any ticket ID instantly.'],
+    ['How do I reset everything back to default?', 'Click "Reset Demo Data" in the footer or inside the Admin portal to restore the original sample Zakura Campus tickets.']
+  ];
+  return `
+  <div class="page-shell"><div class="wrap" style="max-width:860px">
+    <div class="page-head">
+      <div><div class="sec-kicker">Page 06 / Documentation</div><h1>Help & FAQ</h1><p>Everything you need to know to present and use Smart HelpDesk locally.</p></div>
+    </div>
+    ${faqs.map(([q, a], i) => `
+      <div class="faq-item ${i===0?'open':''}">
+        <button class="faq-q" data-faq="${i}">${esc(q)}<span>${i===0?'−':'+'}</span></button>
+        <div class="faq-a">${esc(a)}</div>
+      </div>`).join('')}
+  </div></div>${renderFooter()}`;
+}
+
+/* ---------------- PAGE 7: AUTH (LOGIN / REGISTER) ---------------- */
+function renderAuth() {
+  const isAdmin = state.authRole === 'admin';
+  const defEmail = isAdmin ? 'admin@demo.in' : 'student@demo.in';
+  const defPass = isAdmin ? 'admin123' : 'student123';
+  return `
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="sec-kicker">Page 07 / Authentication</div>
+      <h2 style="margin:0 0 6px;font-size:26px;letter-spacing:-0.03em">${isAdmin ? 'Admin Command Login' : 'Student Portal Login'}</h2>
+      <p class="dim" style="margin:0;font-size:13.5px">${isAdmin ? 'Manage campus queues, assign departments, and update statuses.' : 'Report facility issues and track live resolution progress.'}</p>
+      ${!isAdmin ? `<div class="auth-tabs">
+        <button class="${state.authMode==='signin'?'active':''}" data-authmode="signin">Sign In</button>
+        <button class="${state.authMode==='register'?'active':''}" data-authmode="register">Create Account</button>
+      </div>` : '<div style="height:16px"></div>'}
+      <form id="authForm">
+        ${state.authMode==='register' && !isAdmin ? `
+          <label class="field"><span>Full Name</span><input class="input" name="name" required placeholder="e.g. Salman Dar"></label>
+          <label class="field"><span>Enrollment / Roll No</span><input class="input" name="roll" required placeholder="e.g. 24170145199"></label>` : ''}
+        <label class="field"><span>Email</span><input class="input" type="email" name="email" required value="${state.authMode==='signin'?defEmail:''}"></label>
+        <label class="field"><span>Password</span><input class="input" type="password" name="pass" required value="${state.authMode==='signin'?defPass:''}"></label>
+        <div class="err" id="authErr"></div>
+        <button class="btn btn-dark" style="width:100%" type="submit">${state.authMode==='register'&&!isAdmin?'Create Student Account':'Sign In'}</button>
+      </form>
+      <div class="demo-note">
+        ${isAdmin ? 'Admin: admin@demo.in / admin123' : 'Student: student@demo.in / student123<br>Second: student2@demo.in / student123'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTable(tickets, isAdmin) {
+  if (!tickets.length) return `<div class="card" style="text-align:center;padding:36px" class="dim">No complaints match your filter.</div>`;
+  return `<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap"><table>
+    <thead><tr><th>ID</th>${isAdmin?'<th>Student</th>':''}<th>Category</th><th>Location</th><th>Priority</th><th>Department</th><th>Status</th><th></th></tr></thead>
+    <tbody>${tickets.slice().reverse().map(t => `
+      <tr>
+        <td class="mono" style="font-weight:700">${esc(t.id)}</td>
+        ${isAdmin?`<td>${esc((getUsers().find(u=>u.email===t.by)||{}).name||t.by)}</td>`:''}
+        <td>${esc(t.cat)}</td>
+        <td>${esc(t.loc)}</td>
+        <td><span class="mono" style="font-size:12px;font-weight:600">${esc(t.priority||'Normal')}</span></td>
+        <td class="dim">${esc(t.dept)}</td>
+        <td><span class="pill ${statusClass(t.status)}">${esc(t.status)}</span></td>
+        <td><button class="btn btn-ghost btn-sm" data-open="${esc(t.id)}">${isAdmin?'Manage':'Track'}</button></td>
+      </tr>`).join('')}</tbody>
+  </table></div></div>`;
+}
+
+/* ---------------- PAGE 8: STUDENT PORTAL ---------------- */
+function renderStudentPortal() {
+  if (!state.user || state.user.role !== 'student') { state.authRole = 'student'; return renderAuth(); }
+  const mine = getTickets().filter(t => t.by === state.user.email);
+  const cnt = s => mine.filter(t => t.status === s).length;
+  let body = '';
+  if (state.portalTab === 'new') {
+    body = `
+      <div class="page-head"><div><div class="sec-kicker">Page 08 / Student Portal</div><h1>Submit a Complaint</h1><p>Log a new campus facility issue and receive a unique tracking ID.</p></div></div>
+      <form class="card" id="newTicketForm" style="max-width:700px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <label class="field"><span>Category</span><select name="cat" required><option value="">Choose category</option>${CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
+          <label class="field"><span>Priority</span><select name="priority">${PRIORITIES.map(p=>`<option ${p==='Normal'?'selected':''}>${esc(p)}</option>`).join('')}</select></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <label class="field"><span>Campus Zone</span><select name="zone">${CAMPUS_ZONES.map(z=>`<option value="${z.key}">${esc(z.name)}</option>`).join('')}</select></label>
+          <label class="field"><span>Exact Location</span><input class="input" name="loc" required maxlength="80" placeholder="e.g. Room 12, first floor"></label>
+        </div>
+        <label class="field"><span>Description (min 15 characters)</span><textarea name="desc" rows="4" required minlength="15" maxlength="600" placeholder="Describe the issue clearly..."></textarea></label>
+        <label class="field"><span>Optional Photo (compressed locally)</span><input class="input" type="file" name="photo" accept="image/*"></label>
+        <div class="err" id="newErr"></div>
+        <button class="btn btn-accent" type="submit">Submit Complaint</button>
+      </form>`;
+  } else if (state.portalTab === 'list') {
+    body = `<div class="page-head"><div><div class="sec-kicker">Page 08 / Student Portal</div><h1>My Complaints</h1><p>All tickets submitted under ${esc(state.user.email)}.</p></div><button class="btn btn-accent btn-sm" data-ptab="new">+ Submit New</button></div>${renderTable(mine, false)}`;
+  } else {
+    body = `<div class="page-head"><div><div class="sec-kicker">Page 08 / Student Portal</div><h1>Welcome, ${esc(state.user.name.split(' ')[0])}</h1><p>${esc(state.user.roll)} · ${esc(state.user.dept)}</p></div><button class="btn btn-accent" data-ptab="new">+ Report an Issue</button></div>
+      <div class="grid-4" style="margin-top:0;margin-bottom:20px">
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Total</div><div class="stat-num" style="margin-top:6px">${mine.length}</div></div>
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Pending</div><div class="stat-num accent" style="margin-top:6px">${cnt('Submitted')+cnt('Under Review')}</div></div>
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">In Progress</div><div class="stat-num" style="margin-top:6px">${cnt('In Progress')}</div></div>
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Resolved</div><div class="stat-num" style="margin-top:6px">${cnt('Resolved')}</div></div>
+      </div>
+      <h3 style="margin:0 0 12px;font-size:15px">Recent Activity</h3>${renderTable(mine.slice(-5), false)}`;
+  }
+  return `<div class="portal-shell">
+    <aside class="sidebar">
+      <span class="role-chip">Student</span>
+      <button class="side-item ${state.portalTab==='dash'?'active':''}" data-ptab="dash">Dashboard</button>
+      <button class="side-item ${state.portalTab==='new'?'active':''}" data-ptab="new">Submit Complaint</button>
+      <button class="side-item ${state.portalTab==='list'?'active':''}" data-ptab="list">My Complaints</button>
+      <button class="side-item" data-go="map">Campus Map</button>
+      <button class="side-item" id="logoutBtn" style="margin-top:auto;color:#c43e0c">Log out</button>
+    </aside>
+    <main class="portal-main">${body}</main>
+  </div>`;
+}
+
+/* ---------------- PAGE 9: ADMIN COMMAND CENTER ---------------- */
+function renderAdminPortal() {
+  if (!state.user || state.user.role !== 'admin') { state.authRole = 'admin'; return renderAuth(); }
+  const all = getTickets();
+  const cnt = s => all.filter(t => t.status === s).length;
+  let body = '';
+  if (state.portalTab === 'manage') {
+    const f = all.filter(t =>
+      (t.id.toLowerCase().includes(state.filters.q.toLowerCase()) || t.loc.toLowerCase().includes(state.filters.q.toLowerCase())) &&
+      (!state.filters.cat || t.cat === state.filters.cat) &&
+      (!state.filters.status || t.status === state.filters.status) &&
+      (!state.filters.priority || (t.priority||'Normal') === state.filters.priority)
+    );
+    body = `<div class="page-head"><div><div class="sec-kicker">Page 09 / Admin Center</div><h1>Manage All Complaints</h1><p>Filter, prioritize, assign departments, and post student-visible remarks.</p></div><button class="btn btn-dark btn-sm" id="adminExportBtn">Export CSV</button></div>
+      <div class="filters">
+        <input class="input" id="fQ" placeholder="Search ID or location..." value="${esc(state.filters.q)}">
+        <select id="fCat"><option value="">All categories</option>${CATS.map(c=>`<option ${c===state.filters.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
+        <select id="fStatus"><option value="">All statuses</option>${STATUSES.map(s=>`<option ${s===state.filters.status?'selected':''}>${esc(s)}</option>`).join('')}</select>
+        <select id="fPri"><option value="">All priorities</option>${PRIORITIES.map(p=>`<option ${p===state.filters.priority?'selected':''}>${esc(p)}</option>`).join('')}</select>
+      </div>
+      ${renderTable(f, true)}`;
+  } else {
+    body = `<div class="page-head"><div><div class="sec-kicker">Page 09 / Admin Center</div><h1>Admin Command Center</h1><p>Full local overview of Zakura Campus facility tickets.</p></div><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" id="adminExportBtn">Export CSV</button><button class="btn btn-dark btn-sm" data-ptab="manage">Manage Queue →</button></div></div>
+      <div class="grid-4" style="margin-top:0;margin-bottom:20px">
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Total Tickets</div><div class="stat-num" style="margin-top:6px">${all.length}</div></div>
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">New Submitted</div><div class="stat-num accent" style="margin-top:6px">${cnt('Submitted')}</div></div>
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">In Progress</div><div class="stat-num" style="margin-top:6px">${cnt('In Progress')}</div></div>
+        <div class="card"><div class="dim" style="font-size:12px;text-transform:uppercase;font-weight:600">Resolved</div><div class="stat-num" style="margin-top:6px">${cnt('Resolved')}</div></div>
+      </div>
+      ${renderBars('Top Categories', CATS.map(c => [c, all.filter(t=>t.cat===c).length]).sort((a,b)=>b[1]-a[1]).slice(0,5), true)}
+      <h3 style="margin:20px 0 10px;font-size:15px">Latest Tickets</h3>${renderTable(all.slice(-6), true)}`;
+  }
+  return `<div class="portal-shell">
+    <aside class="sidebar">
+      <span class="role-chip">Admin</span>
+      <button class="side-item ${state.portalTab==='dash'?'active':''}" data-ptab="dash">Overview</button>
+      <button class="side-item ${state.portalTab==='manage'?'active':''}" data-ptab="manage">Manage Queue</button>
+      <button class="side-item" data-go="analytics">Analytics Hub</button>
+      <button class="side-item" data-go="departments">Departments</button>
+      <button class="side-item" id="adminResetBtn">Reset Demo Data</button>
+      <button class="side-item" id="logoutBtn" style="margin-top:auto;color:#c43e0c">Log out</button>
+    </aside>
+    <main class="portal-main">${body}</main>
+  </div>`;
+}
+
+function renderDrawer() {
+  if (!state.drawerId) return '';
+  const t = getTickets().find(x => x.id === state.drawerId);
+  if (!t) return '';
+  const idx = STATUSES.indexOf(t.status);
+  const isAdmin = state.user && state.user.role === 'admin';
+  return `<div class="drawer-bg" id="drawerBg"><div class="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span class="mono" style="font-weight:700;font-size:15px">${esc(t.id)}</span>
+      <button class="btn btn-ghost btn-sm" id="closeDrawerBtn">Close</button>
+    </div>
+    <h2 style="margin:0 0 6px;font-size:21px;letter-spacing:-0.02em">${esc(t.cat)}</h2>
+    <p class="dim" style="margin:0;font-size:13.5px">${esc(t.loc)} · Priority: <b>${esc(t.priority||'Normal')}</b> · Dept: <b>${esc(t.dept)}</b></p>
+    <div class="stepper">${STATUSES.map((s,i)=>`<div class="step ${i<=idx?'done':''}">${s}</div>`).join('')}</div>
+    <div class="card" style="background:var(--bg-top);margin-bottom:16px">
+      <div style="font-size:14px;line-height:1.55">${esc(t.desc)}</div>
+      ${t.photo&&t.photo.startsWith('data:image/')?`<img class="thumb" src="${esc(t.photo)}" alt="Complaint photo">`:''}
+    </div>
+    <h3 style="margin:0 0 12px;font-size:14px">Status History</h3>
+    <div style="margin-bottom:20px">
+      ${t.history.map(h=>`<div class="hist-item"><b style="font-size:13px">${esc(h.s)}</b> <span class="mono dim" style="font-size:11.5px;margin-left:6px">${esc(h.d)}</span><div class="dim" style="font-size:13px;margin-top:2px">${esc(h.note||'')}</div></div>`).join('')}
+    </div>
+    ${isAdmin ? `<form id="updateTicketForm" class="card" style="background:var(--bg-top)">
+      <h3 style="margin:0 0 12px;font-size:14px">Update Ticket (Admin)</h3>
+      <label class="field"><span>Department</span><select name="dept">${DEPTS.map(d=>`<option ${d===t.dept?'selected':''}>${esc(d)}</option>`).join('')}</select></label>
+      <label class="field"><span>Status</span><select name="status">${STATUSES.map(s=>`<option ${s===t.status?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
+      <label class="field"><span>Remark (visible to student)</span><textarea name="note" rows="2" placeholder="Add update..."></textarea></label>
+      <button class="btn btn-dark" type="submit" style="width:100%">Save Changes</button>
+    </form>` : `<button class="btn btn-ghost" style="width:100%" data-upvote="${esc(t.id)}">▲ Upvote this issue (${t.upvotes||0})</button>`}
+  </div></div>`;
+}
+
+function getCmdItems() {
+  const ts = getTickets();
+  return [
+    { label: 'Home & 3D Campus Scan', tag: 'PAGE 1', fn: () => go('home') },
+    { label: 'Interactive Campus Map', tag: 'PAGE 2', fn: () => go('map') },
+    { label: 'Public Ticket Tracker', tag: 'PAGE 3', fn: () => go('track') },
+    { label: 'Departments & SLA Directory', tag: 'PAGE 4', fn: () => go('departments') },
+    { label: 'Campus Analytics Hub', tag: 'PAGE 5', fn: () => go('analytics') },
+    { label: 'Help & FAQ', tag: 'PAGE 6', fn: () => go('faq') },
+    { label: 'Student Login', tag: 'PAGE 7', fn: () => go('auth', { authRole: 'student', authMode: 'signin' }) },
+    { label: 'Admin Login', tag: 'PAGE 7', fn: () => go('auth', { authRole: 'admin', authMode: 'signin' }) },
+    { label: 'Export All Tickets (CSV)', tag: 'ACTION', fn: () => exportCSV() },
+    ...ts.map(t => ({ label: `${t.id} — ${t.cat} (${t.loc})`, tag: t.status.toUpperCase(), fn: () => { state.drawerId = t.id; state.cmdOpen = false; render(); } }))
+  ].filter(i => i.label.toLowerCase().includes(state.cmdQuery.toLowerCase()));
+}
+function renderCmd() {
+  if (!state.cmdOpen) return '';
+  const items = getCmdItems();
+  return `<div class="cmd-bg" id="cmdBg"><div class="cmd">
+    <input id="cmdInput" placeholder="Jump to any of the 9 pages, ticket ID, or action..." value="${esc(state.cmdQuery)}">
+    <div class="cmd-list">${items.map((it,i)=>`<button class="cmd-item" data-cmd="${i}">${esc(it.label)}<span>${esc(it.tag)}</span></button>`).join('')}</div>
+  </div></div>`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  let pageHTML = '';
+  if (state.page === 'home') pageHTML = renderHome();
+  else if (state.page === 'map') pageHTML = renderMap();
+  else if (state.page === 'track') pageHTML = renderTrack();
+  else if (state.page === 'departments') pageHTML = renderDepartments();
+  else if (state.page === 'analytics') pageHTML = renderAnalytics();
+  else if (state.page === 'faq') pageHTML = renderFAQ();
+  else if (state.page === 'auth') pageHTML = renderAuth();
+  else if (state.page === 'student') pageHTML = renderStudentPortal();
+  else if (state.page === 'admin') pageHTML = renderAdminPortal();
+
+  app.innerHTML = renderTopNav() + pageHTML + renderDrawer() + renderCmd();
+
+  if (state.page === 'home') {
+    const root = app.querySelector('.ld');
+    if (root) scanCleanup = window.CampusScan.mount(root, id => toast(`Highlighted ${id} on 3D campus`));
+  }
+  bindEvents();
+}
+
+function bindEvents() {
+  document.querySelectorAll('[data-go]').forEach(el => el.onclick = e => { e.preventDefault(); go(el.dataset.go); });
+  document.querySelectorAll('[data-auth]').forEach(el => el.onclick = e => { e.preventDefault(); go('auth', { authRole: el.dataset.auth, authMode: 'signin' }); });
+  document.querySelectorAll('[data-authmode]').forEach(el => el.onclick = () => { state.authMode = el.dataset.authmode; render(); });
+  document.querySelectorAll('[data-ptab]').forEach(el => el.onclick = () => { state.portalTab = el.dataset.ptab; render(); });
+  document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { state.drawerId = el.dataset.open; render(); });
+  document.querySelectorAll('[data-zone]').forEach(el => el.onclick = () => { state.selectedZone = el.dataset.zone; render(); });
+  document.querySelectorAll('[data-faq]').forEach(el => el.onclick = () => {
+    const item = el.closest('.faq-item');
+    item.classList.toggle('open');
+    el.querySelector('span').textContent = item.classList.contains('open') ? '−' : '+';
+  });
+  document.querySelectorAll('[data-upvote]').forEach(el => el.onclick = () => {
+    const ts = getTickets(); const t = ts.find(x => x.id === el.dataset.upvote);
+    if (t) { t.upvotes = (t.upvotes || 0) + 1; saveTickets(ts); render(); toast(`Upvoted ${t.id} (${t.upvotes})`); }
+  });
+
+  const openCmd = () => { state.cmdOpen = true; state.cmdQuery = ''; render(); };
+  ['navCmdBtn','homeCmdBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.onclick = openCmd; });
+  ['footExportBtn','homeExportBtn','analyticsExportBtn','adminExportBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.onclick = exportCSV; });
+  ['footResetBtn','adminResetBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.onclick = () => { saveTickets(structuredClone(SEED_TICKETS)); saveUsers(DEFAULT_USERS.slice()); toast('Demo data reset to defaults.'); render(); }; });
+
+  const lo = document.getElementById('logoutBtn');
+  if (lo) lo.onclick = () => { state.user = null; state.drawerId = null; go('home'); toast('Logged out.'); };
+
+  const cd = document.getElementById('closeDrawerBtn'); if (cd) cd.onclick = () => { state.drawerId = null; render(); };
+  const dbg = document.getElementById('drawerBg'); if (dbg) dbg.onclick = e => { if (e.target === dbg) { state.drawerId = null; render(); } };
+
+  const cbg = document.getElementById('cmdBg'); if (cbg) cbg.onclick = e => { if (e.target === cbg) { state.cmdOpen = false; render(); } };
+  const ci = document.getElementById('cmdInput');
+  if (ci) { ci.focus(); ci.oninput = e => { state.cmdQuery = e.target.value; render(); document.getElementById('cmdInput')?.focus(); }; }
+  document.querySelectorAll('[data-cmd]').forEach(el => el.onclick = () => { const it = getCmdItems()[+el.dataset.cmd]; state.cmdOpen = false; it?.fn(); });
+
+  const ti = document.getElementById('trackInput');
+  if (ti) ti.oninput = e => { state.trackQuery = e.target.value; render(); const n = document.getElementById('trackInput'); n?.focus(); n?.setSelectionRange(n.value.length, n.value.length); };
+  const tc = document.getElementById('trackClearBtn'); if (tc) tc.onclick = () => { state.trackQuery = ''; render(); };
+
+  const fQ = document.getElementById('fQ'); if (fQ) fQ.oninput = e => { state.filters.q = e.target.value; render(); const n = document.getElementById('fQ'); n?.focus(); n?.setSelectionRange(n.value.length, n.value.length); };
+  const fCat = document.getElementById('fCat'); if (fCat) fCat.onchange = e => { state.filters.cat = e.target.value; render(); };
+  const fSt = document.getElementById('fStatus'); if (fSt) fSt.onchange = e => { state.filters.status = e.target.value; render(); };
+  const fPr = document.getElementById('fPri'); if (fPr) fPr.onchange = e => { state.filters.priority = e.target.value; render(); };
+
+  const af = document.getElementById('authForm');
+  if (af) af.onsubmit = e => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(af)), users = getUsers(), err = document.getElementById('authErr');
+    if (state.authMode === 'register' && state.authRole === 'student') {
+      const email = v.email.trim().toLowerCase();
+      if (users.some(u => u.email === email)) { err.textContent = 'Account already exists.'; return; }
+      const u = { email, pass: v.pass, role: 'student', name: v.name.trim(), roll: v.roll.trim(), dept: 'Zakura Campus' };
+      users.push(u); saveUsers(users); state.user = u; go('student', { portalTab: 'dash' }); toast('Student account created.');
+    } else {
+      const u = users.find(x => x.email === v.email.trim().toLowerCase() && x.pass === v.pass && x.role === state.authRole);
+      if (!u) { err.textContent = 'Invalid email or password.'; return; }
+      state.user = u; go(u.role === 'admin' ? 'admin' : 'student', { portalTab: 'dash' }); toast(`Signed in as ${u.name}`);
+    }
+  };
+
+  const nf = document.getElementById('newTicketForm');
+  if (nf) nf.onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(nf), cat = fd.get('cat'), loc = String(fd.get('loc')||'').trim(), desc = String(fd.get('desc')||'').trim();
+    if (!cat || !loc || desc.length < 15) { document.getElementById('newErr').textContent = 'Complete all fields (description min 15 chars).'; return; }
+    const photo = await shrinkPhoto(fd.get('photo'));
+    const ts = getTickets(), maxN = Math.max(0, ...ts.map(t => parseInt(t.id.split('-')[2], 10) || 0));
+    const id = `HD-${new Date().getFullYear()}-${String(maxN + 1).padStart(3, '0')}`;
+    ts.push({ id, cat, loc, zone: String(fd.get('zone')||'blockA'), priority: String(fd.get('priority')||'Normal'), desc, by: state.user.email, date: todayISO(), dept: 'Unassigned', status: 'Submitted', upvotes: 1, photo, history: [{ s: 'Submitted', d: todayISO(), note: 'Ticket logged by student.' }] });
+    saveTickets(ts); state.portalTab = 'list'; state.drawerId = id; render(); toast(`Ticket ${id} created.`);
+  };
+
+  const uf = document.getElementById('updateTicketForm');
+  if (uf) uf.onsubmit = e => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(uf)), ts = getTickets(), t = ts.find(x => x.id === state.drawerId);
+    if (!t) return;
+    const moved = t.dept !== v.dept; t.dept = v.dept; t.status = v.status;
+    t.history.push({ s: v.status, d: todayISO(), note: v.note.trim() || (moved ? `Assigned to ${v.dept}.` : 'Status updated.') });
+    saveTickets(ts); render(); toast(`Updated ${t.id} → ${t.status}`);
+  };
+}
+
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); state.cmdOpen = !state.cmdOpen; state.cmdQuery = ''; render(); }
+  if (e.key === 'Escape') { if (state.cmdOpen) { state.cmdOpen = false; render(); } else if (state.drawerId) { state.drawerId = null; render(); } }
+});
+
+render();
+</script>
+</body>
+</html>
